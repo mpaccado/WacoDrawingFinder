@@ -1,0 +1,9 @@
+pillow
+opencv-python
+pytesseract
+pymupdf
+openpyxl
+numpy
+rapidfuzz
+tqdm
+pytest
