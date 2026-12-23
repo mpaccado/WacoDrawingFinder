@@ -68,6 +68,8 @@ python --version
 2. **Settings → Project → Python Interpreter → Add Interpreter → Add Local Interpreter → Virtualenv Environment → New** and create `.venv` inside the project. (A `.venv` is already provided in this workspace.)
 3. Make sure the interpreter shown in the bottom-right corner is the project `.venv`.
 
+> **Not using PyCharm?** Skip step 2 and use any of the terminal, launcher, VS Code, or standalone-exe options in [Alternative ways to use the app without PyCharm](#alternative-ways-to-use-the-app-without-pycharm) below. The application itself has no PyCharm dependency.
+
 ### 3. Install Python dependencies
 
 Using the **same interpreter configured in PyCharm**:
@@ -106,6 +108,113 @@ If Tesseract cannot be found, the GUI shows a clear message and a **Browse for t
 - **`No module named pytest`** — install requirements into the project `.venv`, not a global interpreter.
 - **`TesseractNotFoundError` or "Tesseract NOT found"** — install Tesseract or point the app to `tesseract.exe` with the Browse button.
 - **`python` points to the wrong version** — use the full path to the `.venv` interpreter, e.g. `.venv\Scripts\python.exe`.
+
+### Alternative ways to use the app without PyCharm
+
+PyCharm is only an editor and interpreter manager; nothing in the application requires it. Pick whichever option below suits you.
+
+#### Option A — Command Prompt / PowerShell with a virtual environment (recommended)
+
+1. Open **Command Prompt** or **PowerShell** and change to the project folder:
+
+   ```bat
+   cd C:\Users\konag\PycharmProjects\WacoDrawingFinder
+   ```
+
+2. Create a virtual environment (skip this if `.venv` already exists in the folder):
+
+   ```bat
+   python -m venv .venv
+   ```
+
+3. Activate it and install dependencies:
+
+   ```bat
+   .venv\Scripts\activate
+   python -m pip install -r requirements.txt
+   ```
+
+   In PowerShell, if activation is blocked by the execution policy, run `.venv\Scripts\Activate.ps1` after `Set-ExecutionPolicy -Scope Process RemoteSigned`, or skip activation entirely and call `.venv\Scripts\python.exe` directly as shown in Option B.
+
+4. Launch the app:
+
+   ```bat
+   python main.py
+   ```
+
+#### Option B — Run directly with the `.venv` interpreter (no activation needed)
+
+From the project folder in any terminal:
+
+```bat
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe main.py
+```
+
+This is the most reliable approach on Windows because it removes any ambiguity about which Python is being used. From Git Bash the same paths work with forward slashes: `.venv/Scripts/python.exe main.py`.
+
+#### Option C — Double-click launcher (no terminal knowledge required)
+
+Create a file named `run_waco.bat` in the project folder with these lines:
+
+```bat
+@echo off
+cd /d "%~dp0"
+if not exist ".venv\Scripts\python.exe" (
+    echo Creating virtual environment...
+    python -m venv .venv
+)
+".venv\Scripts\python.exe" -m pip install -q -r requirements.txt
+".venv\Scripts\python.exe" main.py
+if errorlevel 1 pause
+```
+
+Double-clicking `run_waco.bat` creates the environment on first use, installs/updates dependencies, and opens the GUI. A similar `run_headless.bat` (or a desktop shortcut whose target is `.venv\Scripts\python.exe` with arguments `main.py --headless ...`) works for scheduled or unattended runs. You can also pin a shortcut to `.venv\Scripts\pythonw.exe` with `main.py` as its argument to launch without a console window.
+
+#### Option D — System Python without a virtual environment
+
+If you prefer not to use `.venv`, install the packages for your normal Python user account and run the app directly:
+
+```bat
+python -m pip install -r requirements.txt
+python main.py
+```
+
+or, if `python` is not on `PATH`, use the Windows launcher:
+
+```bat
+py -3 -m pip install -r requirements.txt
+py -3 main.py
+```
+
+This is the simplest route, but dependencies then share your global interpreter; Option A or B is cleaner for long-term use.
+
+#### Option E — Visual Studio Code (or any other editor)
+
+1. Open the project folder in VS Code (**File → Open Folder...**).
+2. Install the Python extension if prompted.
+3. Select `.venv\Scripts\python.exe` via **Python: Select Interpreter** in the command palette (`Ctrl+Shift+P`).
+4. Open a terminal in VS Code (**Terminal → New Terminal**) and run `.venv\Scripts\python.exe main.py`, or press `F5` after creating a run configuration with `main.py` as the program.
+
+VS Code, Sublime Text, Notepad++, or a plain terminal all work the same way: the only requirements are Python 3.12+, the packages from `requirements.txt`, and Tesseract OCR. No IDE-specific configuration is used by the code.
+
+#### Option F — Standalone executable (no Python installed on the target PC)
+
+Package the app with PyInstaller once (see [Optional standalone executable](#optional-standalone-executable-pyinstaller) below), then copy the resulting `dist\WacoDrawingFinder` folder to any Windows PC. Tesseract OCR must still be installed there (or its `tesseract.exe` path selected in the GUI). This is the best option when the person running the scan only needs the finished tool and should not manage Python environments.
+
+#### Option G — Headless / scheduled runs
+
+No GUI is required to process drawings. From Task Scheduler, a `.bat` file, or any terminal:
+
+```bat
+.venv\Scripts\python.exe main.py --headless --source "D:\Waco\Drawings" --output "D:\Waco\Output" --preset desktop --workers 6 --export
+```
+
+See [Headless command-line mode](#headless-command-line-mode-optional) for all options. Results are written to the same SQLite database and Excel workbook the GUI uses, and a later GUI session will pick up where the headless run stopped.
+
+#### Note for users without the prebuilt `.venv`
+
+The `.venv` folder currently in this workspace was created on this computer and should not be copied to another machine. On a new PC, follow Option A or B to recreate it (`python -m venv .venv`, then install `requirements.txt`), or use Option F to avoid Python installation altogether.
 
 ## Launching the application
 
